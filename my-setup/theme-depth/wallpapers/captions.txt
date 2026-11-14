@@ -1,0 +1,10 @@
+01-alpine-lake-dawn.jpg	Alpine lake at dawn
+02-misty-ranges.jpg	Mist over the ranges
+03-dunes-sunrise.jpg	Dunes at sunrise
+04-golden-ranges.jpg	Golden hour
+05-alpine-lake-dusk.jpg	Alpine lake at dusk
+06-sunset-coast.jpg	Sunset coast
+07-moonlit-peaks.jpg	Moonlit peaks
+08-aurora-ranges.jpg	Aurora over the ranges
+09-alpine-lake-night.jpg	Alpine lake at night
+10-desert-night.jpg	Desert under the stars

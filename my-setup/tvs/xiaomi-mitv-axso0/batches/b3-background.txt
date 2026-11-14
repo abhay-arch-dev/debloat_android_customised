@@ -1,0 +1,4 @@
+# Batch 3: Xiaomi background services (updater kept on request)
+com.xiaomi.mitv.tvmanager
+com.xiaomi.mitv.handbook
+com.xiaomo.tv.milegal

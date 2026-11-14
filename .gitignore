@@ -21,3 +21,10 @@ bench-results/
 *.aab
 launcher/hs_err_pid*.log
 launcher/replay_pid*.log
+
+# my-setup: local photos, the sky model and build output stay local
+my-setup/theme-depth/photos/
+my-setup/theme-depth/skyseg.onnx
+my-setup/arcade/app/build/
+my-setup/arcade/.gradle/
+my-setup/arcade/local.properties

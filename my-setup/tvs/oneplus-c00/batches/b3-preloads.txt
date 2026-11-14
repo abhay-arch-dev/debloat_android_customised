@@ -1,0 +1,4 @@
+# Batch 3: apps not ticked in the checklist
+com.heytap.tv.camera
+com.google.android.videos
+com.google.android.play.games

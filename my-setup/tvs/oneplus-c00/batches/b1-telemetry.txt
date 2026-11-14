@@ -1,0 +1,6 @@
+# Batch 1: telemetry and diagnostics (OnePlus C00 Cebu, Android 11, RTM8.240401.135)
+com.google.android.feedback
+com.heytap.mcs
+com.heytap.tv.remotediagnosing
+com.heytap.rom.service
+com.heytap.tv.remotecontrolinspect

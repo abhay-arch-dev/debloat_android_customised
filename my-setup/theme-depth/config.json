@@ -1,0 +1,43 @@
+{
+  "greeting_name": "Abhay",
+  "depth_clock": true,
+  "voice_search_pill": true,
+  "screensaver_depth": true,
+  "background_color": "#06060C",
+  "wallpaper": true,
+  "wallpaper_rotation_minutes": 60,
+  "wallpaper_order": "sequential",
+  "wallpaper_moods": {
+    "morning": [
+      "01-alpine-lake-dawn.jpg",
+      "02-misty-ranges.jpg",
+      "03-dunes-sunrise.jpg"
+    ],
+    "evening": [
+      "04-golden-ranges.jpg",
+      "05-alpine-lake-dusk.jpg",
+      "06-sunset-coast.jpg"
+    ],
+    "night": [
+      "07-moonlit-peaks.jpg",
+      "08-aurora-ranges.jpg",
+      "09-alpine-lake-night.jpg",
+      "10-desert-night.jpg"
+    ]
+  },
+  "dock_title": false,
+  "dock_glass": true,
+  "dock_opacity": 50,
+  "dock_even_padding": true,
+  "ambient_glow": false,
+  "app_glow": false,
+  "rows_below_dock": 0,
+  "fade_rows": false,
+  "home_idle_clock_minutes": 5,
+  "clock_wallpaper": true,
+  "clock_wallpaper_dim": 20,
+  "settings_key_keycodes": [
+    82
+  ],
+  "settings_key_panel": true
+}

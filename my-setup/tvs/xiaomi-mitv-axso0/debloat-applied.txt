@@ -1,0 +1,34 @@
+# Applied on 2026-11-14 to Xiaomi MiTV-AXSO0 (dangal), Android TV 9 (SDK 28), firmware PI.6036.
+# Disabled with `pm disable-user --user 0`, never uninstalled. Re-enable any line with:
+#   TV_HOST=<tv ip> ../cleanyourtv/tools/venv/bin/python -I ../cleanyourtv/tools/tv.py pm enable --user 0 <package>
+# Also disabled by launcher/build-and-install.sh (after the new launcher was confirmed as Home):
+#   com.google.android.tvlauncher   (stock Android TV launcher; restore.sh puts it back as Home)
+# Kept on request: voice assistant, Chromecast, Mi Cast/Miracast, firmware updater, every streaming app.
+# Kept on purpose: setupwraith (owns a saved Wi-Fi network), Mi TV+ (com.mitv.tvhome.mitvplus),
+#   Mi Dream screensaver, TV Lock, partner customizer (remote pairing guide).
+# Re-enabled by the firmware at boot: none seen after two reboots.
+
+# Batch 1: Xiaomi + Google telemetry
+com.miui.tv.analytics
+com.xiaomi.statistic
+com.google.android.feedback
+com.google.android.tv.bugreportsender
+
+# Batch 2: PatchWall, content rows, partner auto-installs
+com.mitv.tvhome.atv
+com.xm.webcontent
+com.xiaomi.floatingframe
+com.google.android.tvrecommendations
+com.google.android.leanbacklauncher.recommendations
+android.autoinstalls.config.xioami.dangal
+android.autoinstalls.config.xiaomi.amelie
+
+# Batch 3: Xiaomi background services (updater kept on request)
+com.xiaomi.mitv.tvmanager
+com.xiaomi.mitv.handbook
+com.xiaomo.tv.milegal
+
+# Batch 4: preloaded apps not in the streaming checklist
+com.xiaomi.mimusic2
+com.google.android.play.games
+com.mitv.gallery

@@ -1,0 +1,32 @@
+# Applied on 2026-11-14 to OnePlus TV C00 (Cebu), Android TV 11 (SDK 30), firmware RTM8.240401.135.
+# Disabled with `pm disable-user --user 0`, never uninstalled. Undo all: TV_HOST=<tv ip> ./restore.sh
+# Also disabled by build-and-install.sh after the new launcher was confirmed as Home:
+#   com.google.android.tvlauncher (stock home; restore.sh gives Home back to it)
+# Already disabled before we started (left as it was): com.cricfy.tv
+# Kept on request: Chromecast, Miracast + TV Mirror, OnePlus Connect, Bluetooth speaker mode, USB file browser,
+#   Weather, Smart home, YouTube Music, Airtel Xstream, JioPages, every streaming app and your games.
+# Kept on purpose: Google Assistant (katniss; the Search pill uses it), HDMI/tuner stack incl. com.heytap.tv.support,
+#   Live TV (com.heytap.tv.livetv), remote service, hot keys, firmware updaters, Play Store/Services,
+#   partner customizer, setupwraith (does not claim HOME here).
+# Reboot-checked twice: nothing came back enabled.
+
+# Batch 1: telemetry and diagnostics (OnePlus C00 Cebu, Android 11, RTM8.240401.135)
+com.google.android.feedback
+com.heytap.mcs
+com.heytap.tv.remotediagnosing
+com.heytap.rom.service
+com.heytap.tv.remotecontrolinspect
+
+# Batch 2: OnePlus content, recommendation rows, auto-installs, preloaded extras
+com.oneplus.tv.launcher
+com.google.android.tvrecommendations
+android.autoinstalls.config.OnePlus
+com.coloros.relax.tv
+com.oneplus.tv.userguide
+com.heytap.tv.assistant.oneplus
+com.oneplus.tv.screensaver
+
+# Batch 3: apps not ticked in the checklist
+com.heytap.tv.camera
+com.google.android.videos
+com.google.android.play.games

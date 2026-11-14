@@ -1,0 +1,4 @@
+# Batch 4: preloaded apps not in the streaming checklist
+com.xiaomi.mimusic2
+com.google.android.play.games
+com.mitv.gallery

@@ -1,0 +1,8 @@
+# Batch 2: OnePlus content, recommendation rows, auto-installs, preloaded extras
+com.oneplus.tv.launcher
+com.google.android.tvrecommendations
+android.autoinstalls.config.OnePlus
+com.coloros.relax.tv
+com.oneplus.tv.userguide
+com.heytap.tv.assistant.oneplus
+com.oneplus.tv.screensaver

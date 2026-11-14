@@ -1,0 +1,8 @@
+# Batch 2: PatchWall, content rows, partner auto-installs
+com.mitv.tvhome.atv
+com.xm.webcontent
+com.xiaomi.floatingframe
+com.google.android.tvrecommendations
+com.google.android.leanbacklauncher.recommendations
+android.autoinstalls.config.xioami.dangal
+android.autoinstalls.config.xiaomi.amelie
