@@ -19,15 +19,23 @@ public class ClockActivity extends Activity {
 
 
     private ClockScene scene;
+    private DepthScene depth;
 
     @Override
     @SuppressWarnings("deprecation")
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.dream_clock);
-        ClockFormat.apply(getWindow().getDecorView(), Config.load(this).clockFormat);
+        Config cfg = Config.load(this);
+        if (cfg.depthClock && cfg.screensaverDepth) {
+            depth = new DepthScene(this, cfg);
+            setContentView(depth.view());
+        } else {
+            setContentView(R.layout.dream_clock);
+        }
+        ClockFormat.apply(getWindow().getDecorView(), cfg.clockFormat);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
+        if (depth != null) return;
         scene = new ClockScene(getWindow().getDecorView());
         scene.useHomeWallpaper(this);
     }
@@ -35,12 +43,14 @@ public class ClockActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        scene.start();
+        if (depth != null) depth.start();
+        else scene.start();
     }
 
     @Override
     protected void onPause() {
-        scene.stop();
+        if (depth != null) depth.close();
+        else scene.stop();
         super.onPause();
         finish();   // never left behind in the back stack
     }

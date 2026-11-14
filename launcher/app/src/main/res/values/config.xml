@@ -18,9 +18,11 @@
     <!-- Apps pinned to the dock row at the bottom, in this order. Missing apps are skipped. -->
     <string-array name="dock_apps">
         <item>com.netflix.ninja</item>
-        <item>com.amazon.amazonvideo.livingroom</item>
         <item>com.google.android.youtube.tv</item>
+        <item>com.amazon.amazonvideo.livingroom</item>
         <item>in.startv.hotstar</item>
+        <item>com.apple.atve.androidtv.appletv</item>
+        <item>com.sonyliv</item>
     </string-array>
     <!-- With fewer dock_apps than columns (or a dock app that is not installed), the free dock slots take
          the first grid apps, so the dock never shows a gap. false leaves them empty (#162); a theme can
@@ -29,12 +31,11 @@
 
     <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
     <string-array name="hidden_apps">
-        <item>com.mediatek.wwtv.tvcenter</item>
-        <item>com.mitv.gallery</item>
+        <item>com.heytap.tv.livetv</item>
     </string-array>
 
     <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
-    <string name="live_tv_package" translatable="false">com.mediatek.wwtv.tvcenter</string>
+    <string name="live_tv_package" translatable="false">com.heytap.tv.livetv</string>
 
     <!-- Open the Live TV app above the first time Home comes up after the TV is switched on, for sets that are
          mostly used for broadcast TV. Once per boot: Home after that stays Home. Can also be set with
@@ -416,9 +417,25 @@
          for bigger tiles when rows_below_dock is 2 or 3. -->
     <bool name="dock_title">true</bool>
 
+    <!-- A large centred clock and date drawn between the wallpaper and a cut-out of its foreground, so hills and
+         trees stand in front of the digits. Each wallpapers/NAME.jpg may have a wallpapers/NAME.fg.png (same size,
+         transparent above the foreground); a picture without one shows the clock in front. Hides the small clock
+         in the top-left (the greeting stays). A theme can set "depth_clock": true. -->
+    <bool name="depth_clock">false</bool>
+
+    <!-- A "Search" pill with a microphone first in the top bar: OK starts Google Assistant voice search (speak right
+         away), holding OK opens keyboard search. Hidden when nothing on the TV handles voice search. A theme can set
+         "voice_search_pill": true. -->
+    <bool name="voice_search_pill">false</bool>
+
+    <!-- With depth_clock: the screensaver (ClockDream) and the idle-Home clock show Home's wallpaper with the big
+         date and clock and the depth cut-out, without buttons or dock. Pictures crossfade slowly on Home's rotation;
+         the clock only drifts a few pixels a minute. A theme can set "screensaver_depth": true. -->
+    <bool name="screensaver_depth">false</bool>
+
     <!-- Tiles per row in the grid; the dock always has this many slots. Tiles are 180dp wide at 4 columns and
          shrink to fit from 5 up (about 144dp at 5, 117dp at 6 on a 1080p TV). -->
-    <integer name="columns">4</integer>
+    <integer name="columns">7</integer>
 
     <!-- Basic motion is on; advanced effects are opt-in in the launcher's own Settings screen. -->
     <bool name="animations">true</bool>

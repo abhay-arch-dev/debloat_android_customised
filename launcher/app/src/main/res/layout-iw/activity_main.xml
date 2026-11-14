@@ -394,6 +394,15 @@
                     android:text="@string/inputs"
                     android:drawableStart="@drawable/ic_input"
                     android:nextFocusDown="@+id/grid" />
+
+                <TextView
+                    android:id="@+id/btnVoice"
+                    style="@style/TopButton"
+                    android:visibility="gone"
+                    android:text="@string/voice_search"
+                    android:contentDescription="@string/voice_search"
+                    android:drawableStart="@drawable/ic_mic"
+                    android:nextFocusDown="@+id/grid" />
             </LinearLayout>
         </RelativeLayout>
 

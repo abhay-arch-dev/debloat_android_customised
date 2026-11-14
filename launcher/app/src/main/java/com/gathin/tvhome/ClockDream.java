@@ -9,6 +9,8 @@ import android.service.dreams.DreamService;
 public class ClockDream extends DreamService {
 
     private ClockScene scene;
+    /** screensaver_depth: Home's wallpaper and big clock instead of the drifting small clock. */
+    private DepthScene depth;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -20,9 +22,17 @@ public class ClockDream extends DreamService {
         super.onAttachedToWindow();
         setInteractive(false);   // any key wakes the TV back to where it was
         setFullscreen(true);
+        Config cfg = Config.load(this);
+        if (cfg.depthClock && cfg.screensaverDepth) {
+            setScreenBright(true);   // a picture to look at, not a dimmed clock
+            depth = new DepthScene(this, cfg);
+            setContentView(depth.view());
+            ClockFormat.apply(getWindow().getDecorView(), cfg.clockFormat);
+            return;
+        }
         setScreenBright(false);
         setContentView(R.layout.dream_clock);
-        ClockFormat.apply(getWindow().getDecorView(), Config.load(this).clockFormat);
+        ClockFormat.apply(getWindow().getDecorView(), cfg.clockFormat);
         scene = new ClockScene(getWindow().getDecorView());
         scene.useHomeWallpaper(this);
     }
@@ -30,18 +40,21 @@ public class ClockDream extends DreamService {
     @Override
     public void onDreamingStarted() {
         super.onDreamingStarted();
-        scene.start();
+        if (depth != null) depth.start();
+        else scene.start();
     }
 
     @Override
     public void onDreamingStopped() {
-        scene.stop();
+        if (depth != null) depth.stop();
+        else scene.stop();
         super.onDreamingStopped();
     }
 
     @Override
     public void onDetachedFromWindow() {
         if (scene != null) scene.stop();
+        if (depth != null) depth.close();
         super.onDetachedFromWindow();
     }
 }

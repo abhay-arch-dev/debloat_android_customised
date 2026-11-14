@@ -42,6 +42,8 @@ final class Config {
     static final String SETTINGS_NAME = "launcher_settings";
     static final String ROWS_BELOW_DOCK_KEY = "rows_below_dock";
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
+    /** Launcher settings' Wallpaper change: minutes between pictures on Home, 0 = off; unset = the theme's. */
+    static final String WALLPAPER_INTERVAL_KEY = "wallpaper_interval";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
     static final String CLOCK_FORMAT_KEY = "clock_format";
     /**
@@ -261,6 +263,12 @@ final class Config {
     static final String GLASS_DEFAULT = "glass", GLASS_RIM = "rim", GLASS_HALO = "halo";
     /** Show each rotating wallpaper's name from wallpapers/captions.txt (config.xml / theme wallpaper_captions). */
     final boolean wallpaperCaptions;
+    /** depth_clock: a large centred clock between each wallpaper and its NAME.fg.png cut-out (set after construction). */
+    boolean depthClock;
+    /** voice_search_pill: a mic pill in the top bar that starts voice search (set after construction). */
+    boolean voiceSearchPill;
+    /** screensaver_depth: the screensaver as Home's depth wallpaper and clock (set after construction). */
+    boolean screensaverDepth;
     /** Answer VIEW_INPUTS with the Inputs menu (handle_view_inputs); see InputsRequestActivity. */
     final boolean handleViewInputs;
     /** Hold OK on a tile opens a menu (Move, Remove from Home, App info) instead of App info (config.xml / theme tile_menu). */
@@ -688,6 +696,11 @@ final class Config {
         boolean wallpaperEnabled = json == null || bool(json, "wallpaper", true);
         if (!wallpaperEnabled) wallpaper = null;
         int rotationMinutes = json == null ? 0 : integer(json, "wallpaper_rotation_minutes", 0, 0, 1440);
+        // The theme's value decides whether there is a collection at all; the on-TV choice only sets how often Home
+        // changes picture (0 = keeps the one it shows), so the screensaver still has the whole collection.
+        int themeRotation = rotationMinutes;
+        int chosenInterval = choices.getInt(WALLPAPER_INTERVAL_KEY, -1);
+        if (themeRotation > 0 && chosenInterval >= 0) rotationMinutes = Math.min(1440, chosenInterval);
         int wallpaperDim = json == null ? 0 : integer(json, "wallpaper_dim", 0, 0, 90);
         int dockOpacity = json == null ? 100 : integer(json, "dock_opacity", 100, 30, 100);
         dockOpacity = chosenDockOpacity(choices.getInt(DOCK_OPACITY_KEY, -1), dockOpacity);
@@ -697,7 +710,7 @@ final class Config {
         // An unknown order must not silently change how an existing collection rotates.
         if (!WallpaperRotation.validOrder(wallpaperOrder)) wallpaperOrder = WallpaperRotation.ORDER_SHUFFLE;
         List<File> wallpapers = new ArrayList<>();
-        if (rotationMinutes > 0 && dir != null && wallpaperEnabled) {
+        if (themeRotation > 0 && dir != null && wallpaperEnabled) {
             wallpapers.addAll(WallpaperRotation.images(new File(dir, "wallpapers")));
         }
         if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
@@ -717,7 +730,13 @@ final class Config {
         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
 
-        return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
+        boolean depthClock = res.getBoolean(R.bool.depth_clock);
+        if (json != null) depthClock = bool(json, "depth_clock", depthClock);
+        boolean voiceSearchPill = res.getBoolean(R.bool.voice_search_pill);
+        if (json != null) voiceSearchPill = bool(json, "voice_search_pill", voiceSearchPill);
+        boolean screensaverDepth = res.getBoolean(R.bool.screensaver_depth);
+        if (json != null) screensaverDepth = bool(json, "screensaver_depth", screensaverDepth);
+        Config built = new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
                 openOnStartChoice, dockTitle, dockRow, topMenu, launcherSettingsButton, reorderButton, showNetworkPill, showInputsPill,
@@ -733,6 +752,10 @@ final class Config {
                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly, inputsCecStateOnly,
                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
                 settingsKeyClearTask);
+        built.depthClock = depthClock;
+        built.voiceSearchPill = voiceSearchPill;
+        built.screensaverDepth = screensaverDepth;
+        return built;
     }
 
     /**

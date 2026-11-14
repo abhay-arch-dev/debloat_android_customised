@@ -35,7 +35,7 @@ final class WallpaperPlayer {
     private final ImageView image;
     private final int backgroundColor;
     private final List<File> files;
-    private final long interval;
+    private long interval;
     private final String order;
     private final SharedPreferences preferences;
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
@@ -48,6 +48,11 @@ final class WallpaperPlayer {
     private final int dimColor;
     /** The picture on screen, released once the next one has been drawn. */
     private Bitmap current;
+    /** depth_clock: the picture's NAME.fg.png drawn over the clock; null when depth_clock is off. */
+    private final ImageView foreground;
+    private Bitmap currentForeground;
+    /** setCrossfade: how long a change of picture fades over; 0 switches at once. */
+    private int crossfadeMs;
     private boolean active;
     private boolean closed;
     private boolean loading;
@@ -63,15 +68,24 @@ final class WallpaperPlayer {
     private int[] sun;
 
     WallpaperPlayer(Context context, FrameLayout root, Config config) {
+        this(context, root, config, "wallpaper_rotation", -1, null);
+    }
+
+    /**
+     * prefsName keeps this player's place in the collection apart (the screensaver has its own); intervalMs, when
+     * not negative, replaces the configured time between pictures; pictures, when given, replaces the collection.
+     */
+    WallpaperPlayer(Context context, FrameLayout root, Config config, String prefsName, long intervalMs,
+                    List<File> pictures) {
         this.root = root;
         backgroundColor = config.backgroundColor;
-        files = new ArrayList<>(config.wallpapers);
-        interval = config.wallpaperRotationMinutes * 60_000L;
+        files = new ArrayList<>(pictures != null && !pictures.isEmpty() ? pictures : config.wallpapers);
+        interval = intervalMs >= 0 ? intervalMs : config.wallpaperRotationMinutes * 60_000L;
         bitmapConfig = config.wallpaperTrueColor ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
         // The dim is painted into the picture (decode), so no full-screen shade layer is drawn on every frame.
         dimColor = config.wallpaperDim > 0 ? (config.wallpaperDim * 255 / 100) << 24 : 0;
         order = config.wallpaperOrder;
-        preferences = context.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
+        preferences = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
         moods = config.wallpaperMoods;
         latitude = moods.isEmpty() ? "" : context.getString(R.string.latitude);
         longitude = moods.isEmpty() ? "" : context.getString(R.string.longitude);
@@ -91,8 +105,19 @@ final class WallpaperPlayer {
         names = config.wallpaperCaptions && config.wallpaperEnabled && !files.isEmpty()
                 ? WallpaperCaptions.read(files.get(0).getParentFile()) : Collections.emptyMap();
         caption = names.isEmpty() ? null : makeCaption(context, root);
-        if (config.wallpaperEnabled && !files.isEmpty()) {
+        boolean shown = config.wallpaperEnabled && !files.isEmpty();
+        if (shown && config.depthClock) {
+            foreground = new ImageView(context);
+            foreground.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            foreground.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        } else {
+            foreground = null;
+        }
+        if (shown) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            // The clock goes between these two (DepthClock.attach), so the cut-out stands in front of it.
+            if (foreground != null) root.addView(foreground, 1, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             showFirst();
         }
@@ -111,7 +136,7 @@ final class WallpaperPlayer {
         while (first != null) {
             Bitmap bitmap = decode(first);
             if (bitmap != null) {
-                show(bitmap);
+                show(bitmap, decodeForeground(first));
                 // The picture covers the whole screen: the root's plain colour under it is overdraw.
                 root.setBackground(null);
                 displayed = first.getName();
@@ -128,6 +153,11 @@ final class WallpaperPlayer {
         }
     }
 
+    /** Where depth_clock goes in the root: above the picture and under its cut-out, or first with no picture. */
+    int clockIndex() {
+        return image.getParent() == root ? root.indexOfChild(image) + 1 : 0;
+    }
+
     void start() {
         active = true;
         update();
@@ -141,6 +171,8 @@ final class WallpaperPlayer {
     void releaseForMemoryPressure() {
         if (current == null) return;
         image.setImageDrawable(null);
+        if (foreground != null) foreground.setImageDrawable(null);
+        currentForeground = null;
         // The renderer may still have a queued frame that references this hardware bitmap. Drop our references and
         // let Android reclaim its native buffer after rendering releases it instead of recycling it mid-frame.
         current = null;
@@ -150,7 +182,8 @@ final class WallpaperPlayer {
 
     /** The pictures the rotation picks from now: wallpaper_moods' group for the time of day, or the whole collection. */
     private List<File> playable() {
-        if (moods.isEmpty()) return files;
+        // Wallpaper change off: Home keeps its picture, also when the time of day moves to another group.
+        if (moods.isEmpty() || interval == 0) return files;
         LocalDateTime now = LocalDateTime.now();
         if (!now.toLocalDate().equals(sunDay)) {
             sunDay = now.toLocalDate();
@@ -180,10 +213,12 @@ final class WallpaperPlayer {
         loading = true;
         decoder.execute(() -> {
             Bitmap bitmap = decode(next);
+            Bitmap cutout = bitmap == null ? null : decodeForeground(next);
             root.post(() -> {
                 loading = false;
                 if (closed || !active) {
                     if (bitmap != null) bitmap.recycle();
+                    if (cutout != null) cutout.recycle();
                     return;
                 }
                 if (bitmap == null) {
@@ -192,7 +227,7 @@ final class WallpaperPlayer {
                     update();
                     return;
                 }
-                show(bitmap);
+                show(bitmap, cutout);
                 displayed = next.getName();
                 showCaption(true);
                 if (!displayed.equals(previous) || changed == 0) {
@@ -260,16 +295,69 @@ final class WallpaperPlayer {
     }
 
     /** Puts a picture on screen and releases the previous one after a frame has drawn the new one. */
-    private void show(Bitmap bitmap) {
+    private void show(Bitmap bitmap, Bitmap cutout) {
         Bitmap old = current;
         current = bitmap;
         // The wallpaper covers the whole root; avoid drawing the fallback colour under it.
         root.setBackground(null);
-        image.setImageBitmap(bitmap);
-        if (old != null && old != bitmap) image.postDelayed(old::recycle, 500);
+        boolean fade = crossfadeMs > 0 && old != null;
+        place(image, bitmap, old, fade);
+        if (foreground == null) {
+            if (cutout != null) cutout.recycle();
+            return;
+        }
+        Bitmap oldCutout = currentForeground;
+        currentForeground = cutout;
+        place(foreground, cutout, oldCutout, fade);
+    }
+
+    /**
+     * Shows next in view: at once, or crossfading from what is there over crossfadeMs. After the fade the plain
+     * bitmap replaces the transition (which would keep drawing the old layer at alpha 0), and only then is the old
+     * picture released, so nothing ever draws a recycled bitmap.
+     */
+    private void place(ImageView view, Bitmap next, Bitmap old, boolean fade) {
+        if (!fade) {
+            view.setImageBitmap(next);
+            if (old != null && old != next) view.postDelayed(old::recycle, 500);
+            return;
+        }
+        android.content.res.Resources res = view.getResources();
+        android.graphics.drawable.Drawable from = old != null
+                ? new android.graphics.drawable.BitmapDrawable(res, old) : new android.graphics.drawable.ColorDrawable(0);
+        android.graphics.drawable.Drawable to = next != null
+                ? new android.graphics.drawable.BitmapDrawable(res, next) : new android.graphics.drawable.ColorDrawable(0);
+        android.graphics.drawable.TransitionDrawable t =
+                new android.graphics.drawable.TransitionDrawable(new android.graphics.drawable.Drawable[]{from, to});
+        t.setCrossFadeEnabled(true);
+        view.setImageDrawable(t);
+        t.startTransition(crossfadeMs);
+        view.postDelayed(() -> {
+            if (view.getDrawable() == t) view.setImageBitmap(next);
+            if (old != null && old != next) view.postDelayed(old::recycle, 500);
+        }, crossfadeMs + 100L);
+    }
+
+    /** A crossfade between pictures, in milliseconds (0: switch at once, as before). */
+    void setCrossfade(int ms) {
+        crossfadeMs = Math.max(0, ms);
+    }
+
+    /** depth_clock: the picture's NAME.fg.png beside it, at the same crop and dim; null when there is none. */
+    private Bitmap decodeForeground(File picture) {
+        if (foreground == null) return null;
+        String name = picture.getName();
+        int dot = name.lastIndexOf('.');
+        File cutout = new File(picture.getParentFile(), (dot > 0 ? name.substring(0, dot) : name) + DepthClock.CUTOUT_SUFFIX);
+        if (!cutout.isFile()) return null;
+        return decode(cutout, Bitmap.Config.ARGB_8888, true);
     }
 
     private Bitmap decode(File file) {
+        return decode(file, bitmapConfig, false);
+    }
+
+    private Bitmap decode(File file, Bitmap.Config bitmapConfig, boolean keepAlpha) {
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
@@ -290,7 +378,9 @@ final class WallpaperPlayer {
             options.inMutable = dimColor != 0;
             Bitmap decoded = BitmapFactory.decodeFile(file.getPath(), options);
             if (decoded == null) return null;
-            if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
+            // A cut-out takes the same shade only where it is opaque, so it still matches the picture under it.
+            if (dimColor != 0) new Canvas(decoded).drawColor(dimColor,
+                    keepAlpha ? android.graphics.PorterDuff.Mode.SRC_ATOP : android.graphics.PorterDuff.Mode.SRC_OVER);
             // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
             // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.
             Bitmap gpu = decoded.copy(Bitmap.Config.HARDWARE, false);

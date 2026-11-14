@@ -35,6 +35,20 @@ public final class LauncherSettingsActivity extends Activity {
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
     private TextView wallpaperChoice;
+    /** depth_clock: the big clock's size, with a preview (ClockSizeDialog). */
+    private TextView clockSizeChoice;
+    /** depth_clock: where the big clock sits, left, centre or right (DepthClock.ALIGN_KEY). */
+    private TextView clockAlignChoice;
+    private static final int[] ALIGN_LABELS = {R.string.clock_align_left, R.string.clock_align_center,
+            R.string.clock_align_right};
+    /** How often Home changes picture: off, or 30 minutes to 8 hours (Config.WALLPAPER_INTERVAL_KEY). */
+    private TextView wallpaperIntervalChoice;
+    private static final int[] INTERVALS = {0, 30, 60, 120, 240, 480};
+    private static final int[] INTERVAL_LABELS = {R.string.wallpaper_interval_off, R.string.wallpaper_interval_30,
+            R.string.wallpaper_interval_60, R.string.wallpaper_interval_120, R.string.wallpaper_interval_240,
+            R.string.wallpaper_interval_480};
+    /** The theme's own interval, shown while nothing was chosen on the TV. */
+    private int themeInterval;
     private TextView animationsChoice;
     private TextView advancedChoice;
     private TextView followThemeChoice;
@@ -125,6 +139,26 @@ public final class LauncherSettingsActivity extends Activity {
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
+        wallpaperIntervalChoice = findViewById(R.id.wallpaperIntervalChoice);
+        themeInterval = config.wallpaperRotationMinutes;
+        if (config.wallpapers.size() > 1 || choices.contains(Config.WALLPAPER_INTERVAL_KEY)
+                || choices.contains(Config.WALLPAPER_CHOICE_KEY)) {
+            wallpaperIntervalChoice.setVisibility(View.VISIBLE);
+            wallpaperIntervalChoice.setOnClickListener(v -> showIntervalPicker());
+        }
+        clockAlignChoice = findViewById(R.id.clockAlignChoice);
+        if (config.depthClock) {
+            clockAlignChoice.setVisibility(View.VISIBLE);
+            clockAlignChoice.setOnClickListener(v -> showAlignPicker());
+        }
+        clockSizeChoice = findViewById(R.id.clockSizeChoice);
+        if (config.depthClock) {
+            clockSizeChoice.setVisibility(View.VISIBLE);
+            clockSizeChoice.setOnClickListener(v -> ClockSizeDialog.show(this, choices, () -> {
+                changed();
+                refresh();
+            }));
+        }
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;
@@ -190,15 +224,16 @@ public final class LauncherSettingsActivity extends Activity {
         // A theme with a single wallpaper.jpg offers that picture too (Config maps the choice back to it).
         File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
         if (single != null && single.isFile()) images.add(0, single);
-        String[] labels = new String[images.size() + 1];
-        for (int i = 0; i < images.size(); i++) labels[i] = images.get(i).getName();
-        labels[images.size()] = getString(R.string.wallpaper_none);
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         int checked = "none".equals(current) ? images.size()
                 : indexOf(images, current);
+        // A thumbnail and the picture's name (wallpapers/captions.txt) on every row, instead of the file name.
+        WallpaperThumbs thumbs = new WallpaperThumbs(this, images, WallpaperCaptions.read(
+                dir == null ? null : new File(dir, "wallpapers")), getString(R.string.wallpaper_none), checked);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.wallpaper_label)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                .setOnDismissListener(dialog -> thumbs.close())
+                .setSingleChoiceItems(thumbs, checked, (dialog, which) -> {
                     dialog.dismiss();
                     if (which == images.size()) {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
@@ -267,6 +302,64 @@ public final class LauncherSettingsActivity extends Activity {
         }
     }
 
+    private int alignIndex() {
+        String a = DepthClock.align(this);
+        for (int i = 0; i < DepthClock.ALIGNS.length; i++) if (DepthClock.ALIGNS[i].equals(a)) return i;
+        return 1;
+    }
+
+    /** Left, Center or Right; saved at once, Home follows on return. */
+    private void showAlignPicker() {
+        String[] labels = new String[ALIGN_LABELS.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = getString(ALIGN_LABELS[i]);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.clock_align_label)
+                .setSingleChoiceItems(labels, alignIndex(), (dialog, which) -> {
+                    dialog.dismiss();
+                    choices.edit().putString(DepthClock.ALIGN_KEY, DepthClock.ALIGNS[which]).apply();
+                    changed();
+                    refresh();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private int currentInterval() {
+        return choices.getInt(Config.WALLPAPER_INTERVAL_KEY, themeInterval);
+    }
+
+    private String intervalLabel(int minutes) {
+        for (int i = 0; i < INTERVALS.length; i++) if (INTERVALS[i] == minutes) return getString(INTERVAL_LABELS[i]);
+        return minutes + " min";
+    }
+
+    /** Off, 30 minutes, 1, 2, 4 or 8 hours; saved at once and Home follows it on return. */
+    private void showIntervalPicker() {
+        String[] labels = new String[INTERVALS.length];
+        int checked = -1;
+        for (int i = 0; i < INTERVALS.length; i++) {
+            labels[i] = getString(INTERVAL_LABELS[i]);
+            if (INTERVALS[i] == currentInterval()) checked = i;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.wallpaper_interval_label)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    choices.edit().putInt(Config.WALLPAPER_INTERVAL_KEY, INTERVALS[which]).apply();
+                    changed();
+                    refresh();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** The chosen picture's caption from wallpapers/captions.txt, or its file name. */
+    private String wallpaperName(String file) {
+        File dir = Config.dir(this);
+        File folder = dir == null ? null : new File(dir, "wallpapers");
+        return WallpaperThumbs.label(new File(folder, file), WallpaperCaptions.read(folder));
+    }
+
     private static int indexOf(List<File> images, String name) {
         if (name == null) return -1;
         for (int i = 0; i < images.size(); i++) {
@@ -311,10 +404,13 @@ public final class LauncherSettingsActivity extends Activity {
                 getString(advancedEffects ? R.string.on : R.string.off)));
         advancedChoice.setEnabled(animations);
         advancedChoice.setAlpha(animations ? 1f : 0.5f);
+        clockSizeChoice.setText(getString(R.string.clock_size_state, ClockSizeDialog.label(this, DepthClock.size(this))));
+        clockAlignChoice.setText(getString(R.string.clock_align_state, getString(ALIGN_LABELS[alignIndex()])));
+        wallpaperIntervalChoice.setText(getString(R.string.wallpaper_interval_state, intervalLabel(currentInterval())));
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
-                        : wallpaperCurrent != null ? wallpaperCurrent
+                        : wallpaperCurrent != null ? wallpaperName(wallpaperCurrent)
                         : getString(R.string.wallpaper_theme_default)));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());
