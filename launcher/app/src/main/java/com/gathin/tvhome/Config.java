@@ -269,6 +269,8 @@ final class Config {
     boolean voiceSearchPill;
     /** screensaver_depth: the screensaver as Home's depth wallpaper and clock (set after construction). */
     boolean screensaverDepth;
+    /** remote_wake_guard: keep the remote able to wake the TV after a non-STR sleep (set after construction). */
+    boolean remoteWakeGuard;
     /** Answer VIEW_INPUTS with the Inputs menu (handle_view_inputs); see InputsRequestActivity. */
     final boolean handleViewInputs;
     /** Hold OK on a tile opens a menu (Move, Remove from Home, App info) instead of App info (config.xml / theme tile_menu). */
@@ -736,6 +738,8 @@ final class Config {
         if (json != null) voiceSearchPill = bool(json, "voice_search_pill", voiceSearchPill);
         boolean screensaverDepth = res.getBoolean(R.bool.screensaver_depth);
         if (json != null) screensaverDepth = bool(json, "screensaver_depth", screensaverDepth);
+        boolean remoteWakeGuard = res.getBoolean(R.bool.remote_wake_guard);
+        if (json != null) remoteWakeGuard = bool(json, "remote_wake_guard", remoteWakeGuard);
         Config built = new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
@@ -755,6 +759,7 @@ final class Config {
         built.depthClock = depthClock;
         built.voiceSearchPill = voiceSearchPill;
         built.screensaverDepth = screensaverDepth;
+        built.remoteWakeGuard = remoteWakeGuard;
         return built;
     }
 

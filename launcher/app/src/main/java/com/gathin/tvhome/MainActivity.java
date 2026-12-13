@@ -513,6 +513,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
+        if (cfg.remoteWakeGuard) RemoteWakeGuard.install(this);
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         if (cfg.depthClock) wallpaperPlayer.setCrossfade(2000);   // a soft change of picture, not a cut
         sky = findViewById(R.id.sky);

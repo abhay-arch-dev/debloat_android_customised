@@ -24,6 +24,7 @@ The original README is [UPSTREAM-README.md](UPSTREAM-README.md).
 | **Clock position** | Left, Center (default) or Right |
 | **Screensaver** | Home's wallpaper and big clock with the depth cut-out, a new picture every minute, a 3 s crossfade, the clock drifting only a few pixels to avoid burn-in |
 | **Voice search** (OnePlus) | A 🎤 **Search** pill first in the top bar: OK starts Google Assistant listening, holding OK opens keyboard search |
+| **Remote wake after auto-sleep** (Mi TV) | `remote_wake_guard`: the Bluetooth remote wakes the TV after the screensaver's sleep timer, not only after its own standby. [Details](#remote-wake-after-auto-sleep-mi-tv) |
 | **Arcade** | A module-card app with two original games for the remote: **Synthwave Run** and **Super Over** |
 | **Extras** | AdGuard Private DNS, storage clean-up, ADB closed afterwards |
 
@@ -89,13 +90,41 @@ so the upstream launcher behaves as before without the theme.
 | `WallpaperThumbs.java` | Thumbnails and captions in the Wallpaper picker, decoded small in the background (< 1 MB) |
 | `LauncherSettingsActivity.java` | New rows: Wallpaper change, Clock size, Clock position |
 | `VoiceSearch.java`, `ic_mic.xml` | The Search pill: `ACTION_ASSIST` with Assistant's voice flag, falling back to voice and global search |
+| `RemoteWakeGuard.java` | `remote_wake_guard`, for the Mi TV: Bluetooth off 15 s before the sleep timer, back on at wake (see below) |
 | `MainActivity.java`, `Config.java`, layouts, manifest `<queries>` | Wiring and the new keys |
 
-New theme keys: `depth_clock`, `voice_search_pill`, `screensaver_depth`. New on-TV settings: `wallpaper_interval`,
+New theme keys: `depth_clock`, `voice_search_pill`, `screensaver_depth`, `remote_wake_guard`. New on-TV settings: `wallpaper_interval`,
 `clock_scale`, `clock_align` (and the existing `wallpaper_choice`).
 
 Built with JDK 17, SDK 34, `assembleRelease lintRelease`, zero lint errors. The APK is about 596 KB, a little
 over upstream's 576 KB size gate, which only matters for contributions back to cleanyourtv.
+
+## Remote wake after auto-sleep (Mi TV)
+
+**Problem:** on the Xiaomi MiTV-AXSO0 (Android 9, Amlogic), after the screensaver's sleep timer
+(`settings put secure sleep_timeout 1800000`) the remote's power button did nothing; only the TV's own button
+brought it back, as a full restart.
+
+**Cause**, read from the firmware's `services.vdex` and the logs: the remote's power key asks for Xiaomi's
+standby (sleep reason 100). `PowerManagerService.enterSTR` then **turns Bluetooth off and waits for it** before
+suspending, and Bluetooth shut down that way leaves the Bluetooth chip listening for the remote's power key. The
+sleep timer uses Android's ordinary sleep, which leaves Bluetooth on, and the firmware force-suspends the chip 3 s
+later whatever wake locks are held, so the remote is cut off. Apps cannot ask for reason 100, and Xiaomi's own
+Settings → Timer shuts the TV down instead.
+
+**Fix:** `remote_wake_guard` (off by default; add `"remote_wake_guard": true` to the Mi TV's theme only):
+- The screensaver works out when the sleep timer fires (`sleep_timeout - screen_off_timeout` after it starts) and
+  switches Bluetooth off **15 s before**, so it is fully off before the suspend, as Xiaomi's standby does.
+- Any other screen-off without Xiaomi's standby also switches Bluetooth off (this one can lose the race with the
+  3 s suspend). Xiaomi's standby itself (`sys.mitv.sysnode=suspend`) is left alone.
+- Bluetooth comes back on when the screen comes on, or if a key is pressed in those last 15 s. Bluetooth you turned
+  off yourself stays off.
+- Trade-off: a remote press in the last 15 s before the auto-sleep is not received.
+- Needs `BLUETOOTH`, `BLUETOOTH_ADMIN` (up to Android 11) and `WAKE_LOCK`; does nothing above Android 11.
+
+Tested on the Mi TV through the real screensaver → sleep-timer path: Bluetooth fully off 13.5 s before the
+suspend, the remote woke the TV without a restart, and Bluetooth and the remote reconnected. Don't turn it on for
+the OnePlus TV or other sets, whose remotes wake them with Bluetooth on.
 
 ## The depth effect
 

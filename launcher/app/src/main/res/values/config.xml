@@ -433,6 +433,12 @@
          the clock only drifts a few pixels a minute. A theme can set "screensaver_depth": true. -->
     <bool name="screensaver_depth">false</bool>
 
+    <!-- For Xiaomi Amlogic sets where the Bluetooth remote cannot wake the TV after Android's sleep timer (only
+         after the power key's standby): when the screen goes off without that standby, turn Bluetooth off as the
+         firmware's standby does, so the remote can wake it, and back on when the screen comes on. A theme can set
+         "remote_wake_guard": true. -->
+    <bool name="remote_wake_guard">false</bool>
+
     <!-- Tiles per row in the grid; the dock always has this many slots. Tiles are 180dp wide at 4 columns and
          shrink to fit from 5 up (about 144dp at 5, 117dp at 6 on a 1080p TV). -->
     <integer name="columns">7</integer>

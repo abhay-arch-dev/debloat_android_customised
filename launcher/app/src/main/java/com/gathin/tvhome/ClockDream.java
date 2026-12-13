@@ -11,6 +11,8 @@ public class ClockDream extends DreamService {
     private ClockScene scene;
     /** screensaver_depth: Home's wallpaper and big clock instead of the drifting small clock. */
     private DepthScene depth;
+    /** remote_wake_guard: tell the guard when the screensaver starts and stops (see RemoteWakeGuard). */
+    private boolean remoteWakeGuard;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -23,6 +25,7 @@ public class ClockDream extends DreamService {
         setInteractive(false);   // any key wakes the TV back to where it was
         setFullscreen(true);
         Config cfg = Config.load(this);
+        remoteWakeGuard = cfg.remoteWakeGuard;
         if (cfg.depthClock && cfg.screensaverDepth) {
             setScreenBright(true);   // a picture to look at, not a dimmed clock
             depth = new DepthScene(this, cfg);
@@ -40,12 +43,14 @@ public class ClockDream extends DreamService {
     @Override
     public void onDreamingStarted() {
         super.onDreamingStarted();
+        if (remoteWakeGuard) RemoteWakeGuard.dreamStarted(this);
         if (depth != null) depth.start();
         else scene.start();
     }
 
     @Override
     public void onDreamingStopped() {
+        if (remoteWakeGuard) RemoteWakeGuard.dreamStopped();
         if (depth != null) depth.stop();
         else scene.stop();
         super.onDreamingStopped();
